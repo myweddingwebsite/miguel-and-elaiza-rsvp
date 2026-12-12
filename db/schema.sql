@@ -1,4 +1,4 @@
--- Wedding RSVP — Hanna & Ian
+-- Wedding RSVP — Miguel & Elaiza
 -- The app creates these tables automatically on the first request.
 -- Run this in the Neon SQL Editor only if you prefer to create them yourself.
 
@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS responses (             -- was the "Responses" sheet
   main_status  TEXT NOT NULL DEFAULT '',            -- 'Attending' | 'Declined'
   companions   JSONB NOT NULL DEFAULT '[]'::jsonb,  -- [{ "name": "...", "status": "Attending" }] per slot
   total_seat   INTEGER NOT NULL DEFAULT 0,          -- number attending
+  dietary      TEXT NOT NULL DEFAULT '',            -- dietary restrictions & allergens (optional)
   submitted_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -22,4 +23,5 @@ CREATE TABLE IF NOT EXISTS settings (              -- was Script Properties / Ad
   key    TEXT PRIMARY KEY,
   value  TEXT NOT NULL
 );
+ALTER TABLE responses ADD COLUMN IF NOT EXISTS dietary TEXT NOT NULL DEFAULT '';
 INSERT INTO settings (key, value) VALUES ('rsvp_active', 'true') ON CONFLICT (key) DO NOTHING;

@@ -354,6 +354,10 @@
 
     .view-detail-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
     .view-detail-row:last-child { border-bottom: none; }
+    .diet-box { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: rgba(125,151,173,0.07); }
+    .diet-box-label { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 6px; }
+    .diet-box-text { font-size: 13.5px; white-space: pre-line; word-break: break-word; }
+    .diet-note { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 400; color: var(--ink-muted); white-space: normal; }
     .vd-name { font-weight: 500; }
     .vd-meta { font-size: 11.5px; color: var(--ink-muted); }
 
@@ -1326,7 +1330,8 @@
           isMain: true,
           status: stat,
           parentGuest: g.mainGuest,
-          timestamp: g.timestamp
+          timestamp: g.timestamp,
+          dietary: g.dietary || ''
         });
 
         g.companions.forEach(function(c, idx) {
@@ -1361,7 +1366,8 @@
       var f = document.getElementById('filterResponseSelect').value;
 
       filteredResponses = allIndividualGuests.filter(function(item) {
-        if (q && item.name.toLowerCase().indexOf(q) === -1 && item.parentGuest.toLowerCase().indexOf(q) === -1) {
+        if (q && item.name.toLowerCase().indexOf(q) === -1 && item.parentGuest.toLowerCase().indexOf(q) === -1 &&
+            String(item.dietary || '').toLowerCase().indexOf(q) === -1) {
           return false;
         }
         if (f === 'attending' && item.status !== 'accepted') return false;
@@ -1398,7 +1404,8 @@
       tbody.innerHTML = pageItems.map(function(item) {
         var timestampStr = item.timestamp ? new Date(item.timestamp).toLocaleString() : 'Submitted';
         return '<tr>' +
-          '<td class="name-cell">' + escapeHtml(item.name) + '</td>' +
+          '<td class="name-cell">' + escapeHtml(item.name) +
+            (item.dietary ? '<span class="diet-note" title="Dietary restrictions &amp; allergens">&#127860; ' + escapeHtml(item.dietary) + '</span>' : '') + '</td>' +
           '<td><span style="font-size:12px;color:var(--ink-soft);">' + item.role + '</span></td>' +
           '<td>' + statusBadge(item.status) + '</td>' +
           '<td><span style="font-size:13px;color:var(--ink-muted);">' + escapeHtml(item.parentGuest) + '</span></td>' +
@@ -1415,6 +1422,7 @@
             statusBadge(item.status) +
           '</div>' +
           '<div class="gc-row"><span class="gc-meta">Submitted</span><span>' + timestampStr + '</span></div>' +
+          (item.dietary ? '<div class="gc-row"><span class="gc-meta">Dietary / Allergens</span><span style="text-align:right;white-space:pre-line;">' + escapeHtml(item.dietary) + '</span></div>' : '') +
           '<div class="gc-actions"><button class="btn" style="width:100%;" onclick="openViewModal(' + item.parentId + ')">View Group Details</button></div>' +
         '</div>';
       }).join('');
@@ -1444,6 +1452,7 @@
           'Role': item.role,
           'Status': item.status === 'accepted' ? 'Attending' : 'Declined',
           'Primary Reservation Group': item.parentGuest,
+          'Dietary Restrictions & Allergens': item.isMain ? (item.dietary || '') : '',
           'Submitted Date': item.timestamp ? new Date(item.timestamp).toLocaleString() : ''
         };
       });
@@ -1543,7 +1552,11 @@
         (isResp ? 'Submitted ' + (g.timestamp ? new Date(g.timestamp).toLocaleString() : '') + ' &middot; ' + count + ' of ' + g.invited + ' attending' : 'No response yet') +
         '</div>';
 
-      body.innerHTML = rows + footer;
+      var diet = (isResp && g.dietary)
+        ? '<div class="diet-box"><span class="diet-box-label">Dietary Restrictions &amp; Allergens</span><div class="diet-box-text">' + escapeHtml(g.dietary) + '</div></div>'
+        : '';
+
+      body.innerHTML = rows + diet + footer;
       openModal('viewModal');
     }
 
@@ -1644,6 +1657,7 @@
         });
         row['Invited'] = g.invited;
         row['Attending'] = isResp ? (g.totalSeat != null ? g.totalSeat : (guestStatusKey(g) === 'accepted' ? 1 : 0)) : '';
+        row['Dietary Restrictions & Allergens'] = g.dietary || '';
         row['Submitted At'] = g.timestamp ? new Date(g.timestamp).toLocaleString() : '';
         return row;
       });

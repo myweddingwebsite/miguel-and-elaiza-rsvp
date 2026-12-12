@@ -386,6 +386,19 @@
     }
     .attend-toggle input:checked ~ .toggle-label { color: var(--olive-pale); }
 
+    /* Dietary restrictions & allergens (optional, one note per invitation) */
+    .diet-group { margin-top: 26px; margin-bottom: 0; }
+    .diet-group[hidden] { display: none; }
+    .diet-input {
+      display: block; resize: vertical; min-height: 66px; max-height: 180px;
+      line-height: 1.5; font-size: 17px; padding-top: 8px;
+    }
+    .diet-count {
+      display: block; text-align: right; margin-top: 4px;
+      font-family: 'Jost', sans-serif; font-size: 10px; letter-spacing: 0.08em;
+      color: var(--text-light-muted); opacity: 0.8;
+    }
+
     .btn-wrap { padding: 28px 56px 0; }
     .btn-submit {
       display: flex; align-items: center; justify-content: center;
@@ -756,6 +769,7 @@
     .suggest-btn { background: #FFFEF9 !important; border-color: #EADBC0 !important; }
     .suggest-btn:hover { background: #EEF2F5 !important; }
     .modal-overlay { background: rgba(30,42,54,0.55) !important; }
+    .card .diet-count { color: rgba(51,71,90,0.55) !important; }
 
     /* ================================================================
        THANK-YOU MODAL — summary layout (standard from now on)
@@ -899,6 +913,13 @@
                 </label>
               </div>
             </div>
+          </div>
+          <div class="field-group diet-group" id="dietGroup">
+            <label class="field-label" for="dietary">Dietary Restrictions &amp; Allergens</label>
+            <p class="guest-hint">Optional &#8212; share any food allergies or dietary needs, and for whom.</p>
+            <textarea id="dietary" class="field-input diet-input" rows="2" maxlength="500"
+              placeholder="e.g. Maria &#8212; no shellfish; Pedro &#8212; vegetarian"></textarea>
+            <span class="diet-count" id="dietCount">0 / 500</span>
           </div>
         </div>
         <div class="btn-wrap">
@@ -1143,6 +1164,26 @@
       if (lbl) lbl.textContent = 'Attending';
     }
 
+    /* ---------- Dietary restrictions & allergens ---------- */
+    var dietInput = document.getElementById('dietary');
+    var dietGroup = document.getElementById('dietGroup');
+    var dietCount = document.getElementById('dietCount');
+    function updateDietCount() { dietCount.textContent = dietInput.value.length + ' / 500'; }
+    dietInput.addEventListener('input', updateDietCount);
+
+    function anyoneAttending() {
+      for (var i = 1; i <= MAX_GUESTS; i++) {
+        var row = document.getElementById('guestRow' + i);
+        var cb  = document.getElementById('guestAttend' + i);
+        if (row && row.classList.contains('show') && cb && cb.checked) return true;
+      }
+      return false;
+    }
+    /* only asked when at least one person is attending */
+    function updateDietVisibility() { dietGroup.hidden = !anyoneAttending(); }
+
+    function resetDiet() { dietInput.value = ''; updateDietCount(); dietGroup.hidden = false; }
+
     function showRSVP(d) {
       currentGuest = d;
       seatNumber.textContent = d.seat;
@@ -1163,6 +1204,8 @@
           input.value = '';
         }
       }
+      resetDiet();
+      updateDietVisibility();
       rsvpSection.classList.add('visible');
       seatPanel.style.display = 'block';
       seatPanel.classList.remove('open'); void seatPanel.offsetWidth; seatPanel.classList.add('open');
@@ -1180,6 +1223,7 @@
         row.classList.add('not-attending');
         if (lbl) lbl.textContent = 'Declined';
       }
+      updateDietVisibility();
     }
 
     function hideRSVP() {
@@ -1199,6 +1243,7 @@
         resetToggle(i);
       }
       document.getElementById('guestRow1').classList.add('show');
+      resetDiet();
     }
 
     searchInput.addEventListener('input', function() {
@@ -1280,6 +1325,7 @@
       }
 
       payload.totalSeat = attendingCount;
+      payload.dietary = attendingCount > 0 ? dietInput.value.trim().slice(0, 500) : '';
       lastSubmission = payload;
 
       submitBtn.disabled = true;
@@ -1316,7 +1362,8 @@
         name: p.name || '',
         attendance: p.mainStatus || 'Attending',
         seatCount: people.filter(function(x){ return x.ok; }).length,
-        people: people
+        people: people,
+        dietary: p.dietary || ''
       };
     }
 
@@ -1340,6 +1387,10 @@
         '<div class="summary-row"><span class="summary-label">Response</span>' + badge + '</div>' +
         '<div class="summary-row"><span class="summary-label">Attending</span><span class="summary-value">' + (summary.seatCount || 0) + '</span></div>' +
         '<div class="summary-row top"><span class="summary-label">Guest Name(s)</span>' + namesHtml + '</div>';
+      if (summary.dietary) {
+        rows += '<div class="summary-row top"><span class="summary-label">Dietary / Allergens</span>' +
+                '<span class="summary-value" style="white-space:pre-line;max-width:62%;">' + esc(summary.dietary) + '</span></div>';
+      }
       if (summary.message) {
         rows += '<div class="summary-row top" style="flex-direction:column;gap:6px;"><span class="summary-label">Message</span>' +
                 '<p class="tm-message" style="margin:0;text-align:left;font-size:15px;">&ldquo;' + esc(summary.message) + '&rdquo;</p></div>';
